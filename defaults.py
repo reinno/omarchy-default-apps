@@ -42,8 +42,16 @@ def set_agent(app):
         if name and os.path.exists(name):
             os.unlink(name)
 
-def file_managers():
-    """Discover directory handlers, honoring XDG desktop-file overrides."""
+MIME_CATEGORIES = {
+    # category: (does this MIME type belong to it?, type queried for the current default)
+    'file manager': (lambda m: m == 'inode/directory', 'inode/directory'),
+    'video player': (lambda m: m.startswith('video/'), 'video/mp4'),
+    'music player': (lambda m: m.startswith('audio/'), 'audio/mpeg'),
+}
+
+
+def handlers(matches):
+    """Discover apps declaring a matching MIME type, honoring XDG desktop-file overrides."""
     roots = [Path(os.environ.get('XDG_DATA_HOME', str(Path.home() / '.local/share')))]
     roots += [Path(x) for x in os.environ.get('XDG_DATA_DIRS', '/usr/local/share:/usr/share').split(':') if x]
     seen, result = set(), []
@@ -60,38 +68,49 @@ def file_managers():
                 entry = config['Desktop Entry']
                 if entry.get('Type') != 'Application' or entry.get('Hidden', '').lower() == 'true':
                     continue
-                if 'inode/directory' not in entry.get('MimeType', '').split(';'):
+                mimes = [m for m in entry.get('MimeType', '').split(';') if m and matches(m)]
+                if not mimes:
                     continue
                 if not entry.get('Exec') or (entry.get('TryExec') and not shutil.which(entry['TryExec'])):
                     continue
-                result.append(dict(value=desktop_id, label=entry.get('Name', desktop_id)))
+                label = entry.get('Name', desktop_id)
+                # Generic names like "Media Player" (mpv) hide which app it is.
+                program = desktop_id.removesuffix('.desktop').rsplit('.', 1)[-1]
+                if program.casefold() not in label.casefold():
+                    label = f'{label} ({program})'
+                result.append(dict(value=desktop_id, label=label, mimes=mimes))
             except (OSError, UnicodeError, configparser.Error, KeyError):
                 continue
     return sorted(result, key=lambda row: (row['label'].casefold(), row['value']))
 
 
-def directory_default(app=None):
-    command = ['xdg-mime', 'default', app, 'inode/directory'] if app else ['xdg-mime', 'query', 'default', 'inode/directory']
-    result = subprocess.run(command, check=True, capture_output=True, text=True, timeout=15).stdout.strip()
-    if app and directory_default() != app:
-        raise ValueError('The desktop did not accept the selected folder default')
-    return result
+def mime_default(probe, app=None, mimes=()):
+    if app:
+        subprocess.run(['xdg-mime', 'default', app, *mimes], check=True, capture_output=True, text=True, timeout=15)
+        if mime_default(probe) != app:
+            raise ValueError('The desktop did not accept the selected default')
+        return app
+    return subprocess.run(['xdg-mime', 'query', 'default', probe], check=True,
+                          capture_output=True, text=True, timeout=15).stdout.strip()
 
 
 def main(args):
     if args:
-        if len(args) != 2 or args[0] not in (*APPS, 'file manager'):
+        if len(args) != 2 or args[0] not in (*APPS, *MIME_CATEGORIES):
             raise ValueError('Expected a category and application')
         category, app = args
-        if category == 'file manager':
-            if app not in [row['value'] for row in file_managers()]:
-                raise ValueError('Application is not an available directory handler')
-            directory_default(app)
+        if category in MIME_CATEGORIES:
+            matches, probe = MIME_CATEGORIES[category]
+            row = next((r for r in handlers(matches) if r['value'] == app), None)
+            if not row:
+                raise ValueError(f'Application is not an available {category}')
+            mimes = row['mimes'] if probe in row['mimes'] else [*row['mimes'], probe]
+            mime_default(probe, app, mimes)
         elif not any(row[0] == app and available(row) for row in APPS[category]):
             raise ValueError('Application is unsupported or not installed')
-        if category == 'agent':
+        elif category == 'agent':
             set_agent(app)
-        elif category != 'file manager':
+        else:
             run(category, app)
     result = []
     for category, apps in APPS.items():
@@ -100,7 +119,9 @@ def main(args):
             current = 'zed'
         result.append(dict(category=category, current=current,
                            apps=[dict(value=r[0], label=r[1]) for r in apps if available(r)]))
-    result.append(dict(category='file manager', current=directory_default(), apps=file_managers()))
+    for category, (matches, probe) in MIME_CATEGORIES.items():
+        apps = [dict(value=r['value'], label=r['label']) for r in handlers(matches)]
+        result.append(dict(category=category, current=mime_default(probe), apps=apps))
     print(json.dumps(result))
 
 if __name__ == '__main__':

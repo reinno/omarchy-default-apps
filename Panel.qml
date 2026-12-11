@@ -20,7 +20,9 @@ Panel {
         {key: "showEditor", label: "Editor"},
         {key: "showTerminal", label: "Terminal"},
         {key: "showAgent", label: "Coding agent"},
-        {key: "showFileManager", label: "File manager"}
+        {key: "showFileManager", label: "File manager"},
+        {key: "showVideoPlayer", label: "Video player"},
+        {key: "showMusicPlayer", label: "Music player"}
     ]
 
     function saveVisibility(key, value) {
@@ -44,7 +46,8 @@ Panel {
     readonly property var visibleCategories: {
         var keys = {"browser": "showBrowser", "editor": "showEditor",
                     "terminal": "showTerminal", "agent": "showAgent",
-                    "file manager": "showFileManager"}
+                    "file manager": "showFileManager",
+                    "video player": "showVideoPlayer", "music player": "showMusicPlayer"}
         return categories.filter(function(category) {
             return root.setting(keys[category.category], true) !== false
         })

@@ -1,7 +1,7 @@
 # Default Apps for Omarchy
 
-Choose your default browser, editor, terminal, coding agent, and file manager
-from a native Omarchy bar panel. The controls follow your active shell theme,
+Choose your default browser, editor, terminal, coding agent, file manager,
+video player, and music player from a native Omarchy bar panel. The controls follow your active shell theme,
 and you can choose which categories appear.
 
 **Your defaults change only when you select a different application.**
@@ -51,7 +51,7 @@ Escape to return to the app selectors.
 
 ![Visible categories settings panel](settings-preview.png)
 
-All five categories are visible by default. Hiding a category only hides its
+All seven categories are visible by default. Hiding a category only hides its
 selector; it does not change the default app. You can hide every category and
 still use the settings button to bring them back.
 
@@ -69,6 +69,8 @@ omarchy bar set reinno.default-apps showFileManager false --json
 | Terminal | `showTerminal` |
 | Coding agent | `showAgent` |
 | File manager | `showFileManager` |
+| Video player | `showVideoPlayer` |
+| Music player | `showMusicPlayer` |
 
 Use `true` to show a category again. These settings are stored in Omarchy's
 bar configuration and survive plugin updates.
@@ -82,14 +84,19 @@ bar configuration and survive plugin updates.
 | Terminal | Uses Omarchy's default-terminal command, which replaces the terminal preference list with the selected terminal. |
 | Coding agent | Saves `~/.config/omarchy/defaults/agent` without installing or launching an agent. |
 | File manager | Sets the `inode/directory` folder association; existing keyboard shortcuts are unchanged. |
+| Video player | Sets every `video/*` type the selected app declares, e.g. mpv for `.mp4`, `.webm`, `.mkv`. |
+| Music player | Sets every `audio/*` type the selected app declares. |
 
 Browser, editor, terminal, and agent choices are supported commands found on
 PATH. Agent launcher wrappers can appear even when the underlying runtime has
 not been installed. Flatpak-only applications and custom entries are not
 supported for these categories.
 
-File managers are discovered from XDG desktop entries that advertise
-`inode/directory`, including custom entries.
+File managers, video players, and music players are discovered from XDG
+desktop entries that advertise `inode/directory`, `video/*`, or `audio/*`,
+including custom entries. When an entry's name doesn't say which program it is
+(mpv calls itself "Media Player"), the program name is added, as in
+"Media Player (mpv)".
 
 The plugin has been tried locally. Coverage across themes, display scaling,
 and multiple monitors is still limited.

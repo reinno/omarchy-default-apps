@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "id": "reinno.default-apps",
   "name": "Default Apps",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "author": "reinno",
-  "description": "Switch the default browser, editor, terminal, coding agent, and file manager.",
+  "description": "Switch the default browser, editor, terminal, coding agent, file manager, video player, and music player.",
   "kinds": [
     "bar-widget"
   ],
@@ -50,6 +50,20 @@
         "type": "boolean",
         "label": "File manager",
         "description": "Show the file manager selector.",
+        "defaultValue": true
+      },
+      {
+        "key": "showVideoPlayer",
+        "type": "boolean",
+        "label": "Video player",
+        "description": "Show the video player selector.",
+        "defaultValue": true
+      },
+      {
+        "key": "showMusicPlayer",
+        "type": "boolean",
+        "label": "Music player",
+        "description": "Show the music player selector.",
         "defaultValue": true
       }
     ]
